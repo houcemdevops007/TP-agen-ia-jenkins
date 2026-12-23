@@ -5,7 +5,7 @@
 <div class="meta"><span>Durée <b>1 journée</b></span><span>Prérequis <b>une machine avec Docker (4 Go de RAM libres), un Ollama joignable ou une clé d'API</b></span><span>Outils <b>Jenkins · LangGraph · MCP · pgvector</b></span></div>
 </div></header>
 <nav class="sommaire" aria-label="Sommaire"><div class="page">
-<a href="#s0">0 · Vue</a><a href="#s1">1 · Le lab</a><a href="#s2">2 · Sans MCP</a><a href="#s3">3 · + MCP</a><a href="#s4">4 · + RAG</a><a href="#s5">5 · Comparer</a><a href="#s6">6 · Sécurité</a><a href="#s7">7 · Défis</a><a href="#s8">8 · Aide</a>
+<a href="#s0">0 · Vue</a><a href="#s1">1 · Le lab</a><a href="#s2">2 · Sans MCP</a><a href="#s3">3 · + MCP</a><a href="#s4">4 · + RAG</a><a href="#s5">5 · Comparer</a><a href="#s6">6 · Code</a><a href="#s7">7 · Sécurité</a><a href="#s8">8 · Défis</a><a href="#s9">9 · Aide</a>
 <span class="avancement" id="avancement">0 étape faite</span>
 </div></nav>
 <main class="page">
@@ -179,7 +179,7 @@ g.add_edge("outils", "modele")</code></pre></div>
     (r"FAILURE|UNSTABLE|ABORTED", "chercher_dans_log", "la première erreur du log, pas seulement la dernière"),
     (r"FAILURE|UNSTABLE", "comparer_builds", "ce qui a changé depuis le dernier build réussi"),
 ]</code></pre></div>
-<p>Si le modèle conclut sans avoir utilisé l'outil, le code le lui rappelle une fois. Il ne lit pas la réponse à sa place : c'est toujours le modèle qui cherche.</p>
+<p>Si le modèle conclut sans avoir utilisé l'outil, le code le lui rappelle. Il ne lit pas la réponse à sa place : c'est toujours le modèle qui cherche.</p>
 <label class="etape"><input type="checkbox"><span>Passer l'agent au niveau 2</span></label>
 <p>Dans la page de l'agent, cliquez sur <b>Réglages et vérifications</b> : la ligne « Niveau 2 » doit être <b>prêt</b>, avec les neuf outils. Fermez, puis cliquez sur <b>2. + MCP</b> en haut à droite.</p>
 <label class="etape"><input type="checkbox"><span>Rejouer <code>image-docker</code> et <code>rapport-ventes</code></span></label>
@@ -264,7 +264,159 @@ docker compose exec agent python -m app.runbooks chercher "le serveur de recette
 <h3>Tout voir dans la console du TP1</h3>
 <p>Si vous avez déployé la console du TP1, elle peut aussi piloter cet agent : page <b>Intégrations</b>, carte <b>Agent Jenkins (projet)</b>, avec l'adresse <code>http://IP_MACHINE_DOCKER:8090</code> et le mot de passe de <code>equipe</code>. Les incidents apparaissent ensuite dans la page <b>Jenkins et Argo CD</b>. C'est expliqué dans la partie 9.14 du <a href="https://github.com/houcemdevops007/TP1-agent-k8s-incidents" target="_blank" rel="noopener">TP1</a>.</p>
 
-<h2 id="s6"><span class="n">6</span>Sécurité : un log n'est pas une personne</h2>
+<h2 id="s6"><span class="n">6</span>Le code expliqué</h2>
+<p>Vous avez vu l'agent travailler. Voici comment il est écrit. Tout tient dans une dizaine de petits fichiers Python. Le code affiché ici est le vrai code du projet, avec ses numéros de lignes.</p>
+<h3>La carte des fichiers</h3>
+<table>
+<tr><th>Fichier</th><th>Rôle</th><th>Niveau</th></tr>
+<tr><td><code>app/main.py</code></td><td>Surveiller, ouvrir les incidents, recevoir votre accord, servir la page web</td><td>1</td></tr>
+<tr><td><code>app/domaine.py</code></td><td>Tout ce qui est propre à Jenkins : faits à lire, actions permises, garde-fous, prompts</td><td>1</td></tr>
+<tr><td><code>app/jenkins.py</code></td><td>Parler à l'API de Jenkins</td><td>1</td></tr>
+<tr><td><code>app/analyse.py</code></td><td>Enchaîner les étapes d'une analyse, selon le niveau</td><td>1, 2, 3</td></tr>
+<tr><td><code>app/llm.py</code></td><td>Appeler le modèle et vérifier la forme de sa réponse</td><td>1</td></tr>
+<tr><td><code>mcp_serveur/serveur.py</code></td><td>Les outils donnés au modèle</td><td>2</td></tr>
+<tr><td><code>app/enquete.py</code></td><td>La boucle d'enquête (LangGraph)</td><td>2</td></tr>
+<tr><td><code>app/runbooks.py</code></td><td>Découper, indexer et chercher les runbooks</td><td>3</td></tr>
+<tr><td><code>app/store.py</code>, <code>config.py</code>, <code>mail.py</code>, <code>suivi.py</code></td><td>Base SQLite, réglages, email, traces Langfuse</td><td>tous</td></tr>
+</table>
+<h3>Le chemin d'un incident dans le code</h3>
+<div class="bloc"><pre><code>veiller()  toutes les 20 s                                    main.py
+  └─ passage()            une panne ? ouvrir un incident      main.py
+       └─ domaine.scruter()                                   domaine.py
+  └─ traiter()                                                main.py
+       └─ analyser()      les étapes selon le niveau          analyse.py
+            ├─ domaine.collecter()        toujours            domaine.py
+            ├─ enquete.mener()            niveaux 2 et 3      enquete.py  ⇄  serveur MCP
+            ├─ runbooks.chercher()        niveau 3            runbooks.py ⇄  pgvector
+            ├─ llm.diagnostiquer()        toujours            llm.py      ⇄  modèle
+            └─ domaine.valider()          garde-fous          domaine.py
+       └─ mail.envoyer()                                      mail.py
+decider()  quand vous cliquez sur Approuver                   main.py
+  └─ domaine.valider()  puis  domaine.executer()              domaine.py</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Suivre ce chemin dans votre éditeur</span></label>
+<p>Ouvrez le projet et cherchez chaque fonction de ce schéma. Ensuite, dépliez les fichiers ci-dessous : les fonctions importantes y sont expliquées.</p>
+<details class="fichier"><summary>app/analyse.py <span>: le cœur, les trois niveaux en une seule fonction</span></summary><div class="contenu">
+{{code app/analyse.py analyser}}
+<p>C'est la fonction à comprendre en premier : toute la différence entre les trois niveaux est là.</p>
+<ul>
+<li><b><code>domaine.collecter</code></b> est appelée à tous les niveaux. Au niveau 1, le résultat part au modèle. Aux niveaux 2 et 3, il sert seulement aux garde-fous : ils ne dépendent donc jamais de ce que le modèle a trouvé.</li>
+<li><b><code>if niveau &gt;= 2</code></b> : la variable <code>lu</code>, qui contenait les faits du code, est remplacée par les résultats de l'enquête.</li>
+<li><b><code>if niveau &gt;= 3</code></b> : les runbooks sont ajoutés à la fin du message. Rien d'autre ne change.</li>
+<li><b>Les deux <code>except</code></b> : une enquête ou une base en panne ajoute une remarque et l'analyse continue avec ce qui reste.</li>
+<li><b><code>domaine.valider</code></b> remplit <code>refus</code>, sans jamais modifier la réponse du modèle.</li>
+</ul>
+<div class="question"><b>Question.</b> Pourquoi la recherche des runbooks vient-elle après l'enquête, et pas avant ?</div>
+<details class="reponse"><summary>Réponse</summary><p>La question posée aux runbooks contient les erreurs lues pendant l'enquête. Avant, on ne connaîtrait que l'alerte, et la recherche serait beaucoup moins précise.</p></details>
+</div></details>
+<details class="fichier"><summary>app/llm.py <span>: parler au modèle</span></summary><div class="contenu">
+{{code app/llm.py moteur}}
+<ul>
+<li><b>Un seul moteur pour deux familles.</b> <code>ChatOllama</code> parle à Ollama, <code>ChatOpenAI</code> à tout ce qui suit le format d'OpenAI. Le reste du code ne voit pas la différence.</li>
+<li><b><code>num_ctx=8192</code></b> : la mémoire du modèle, en tokens. Sans ce réglage, Ollama coupe le début d'un long message sans prévenir.</li>
+<li><b><code>json_seul</code></b> : pour le diagnostic, le moteur oblige le modèle à écrire du JSON. Pendant l'enquête, il doit rester libre d'appeler des outils.</li>
+</ul>
+{{code app/llm.py diagnostiquer}}
+<ul>
+<li><b>Deux messages</b> : <code>SystemMessage</code> donne le rôle et les règles, <code>HumanMessage</code> donne l'alerte et les faits.</li>
+<li><b>La réponse est vérifiée</b> : JSON lisible, action connue, cause non vide.</li>
+<li><b>Un second essai</b> : si la réponse est refusée, on renvoie l'erreur au modèle pour qu'il la corrige lui-même. Après deux échecs, l'incident affiche « diagnostic impossible » plutôt qu'une réponse douteuse.</li>
+</ul>
+</div></details>
+<details class="fichier"><summary>app/domaine.py <span>: ce que l'agent sait et ce qu'il a le droit de faire</span></summary><div class="contenu">
+{{code app/domaine.py scruter}}
+<p>Le dernier build terminé de chaque job. Le numéro du build sert de <b>signature</b> : tant qu'il ne change pas, c'est le même incident, donc un seul email.</p>
+{{code app/domaine.py collecter}}
+<ul>
+<li><b><code>fin_du_log</code></b> : 25 lignes seulement. C'est la limite volontaire du niveau 1.</li>
+<li><b><code>echecs_de_suite</code></b> : combien de builds ont échoué depuis le dernier succès.</li>
+<li><b><code>_valeurs_ok</code></b> et <b><code>_dernier</code></b> commencent par « _ » : ils servent aux garde-fous et ne sont pas envoyés au modèle.</li>
+</ul>
+{{code app/domaine.py valider}}
+<p>La fonction la plus importante pour la sécurité. Elle renvoie la raison du refus, ou une chaîne vide si tout va bien.</p>
+<ul>
+<li><code>lancer_job</code> : le job doit être dans une liste fixée par vous.</li>
+<li><code>relancer</code> : le build doit être le dernier, et une valeur de paramètre doit avoir <b>déjà servi</b> dans un build réussi.</li>
+<li>La dernière ligne refuse toute action inconnue. Ce qui n'est pas prévu est interdit.</li>
+</ul>
+{{code app/domaine.py SYSTEME}}
+<p>Le prompt système. Il décrit le format attendu, puis dit quand choisir chaque action. La dernière règle prévient le modèle contre l'injection de prompt : elle aide, mais seuls les garde-fous protègent vraiment.</p>
+</div></details>
+<details class="fichier"><summary>app/jenkins.py <span>: l'API de Jenkins</span></summary><div class="contenu">
+{{code app/jenkins.py chercher}}
+<p>Cette fonction fait la différence entre les niveaux 1 et 2. Elle parcourt <b>tout</b> le log, garde les lignes qui correspondent, avec leur numéro et deux lignes autour. Un log de 400 lignes devient un passage de cinq lignes.</p>
+{{code app/jenkins.py comparer}}
+<p>« Ça marchait hier, qu'est-ce qui a changé ? » Elle prend le dernier build réussi avant celui-ci et ne renvoie que les différences.</p>
+{{code app/jenkins.py Jenkins.lancer}}
+<p>La seule fonction du projet qui agit sur Jenkins. Le <code>crumb</code> est la protection de Jenkins contre les requêtes forgées : il faut le demander, puis le renvoyer dans un en-tête.</p>
+</div></details>
+<details class="fichier"><summary>mcp_serveur/serveur.py <span>: les outils donnés au modèle</span></summary><div class="contenu">
+{{code mcp_serveur/serveur.py outil}}
+<p>Un <b>décorateur</b> : il entoure chaque outil avec le même traitement.</p>
+<ul>
+<li>Une erreur devient une phrase. Le modèle peut la lire et essayer autre chose, au lieu de voir l'enquête s'arrêter.</li>
+<li>Le résultat part en JSON.</li>
+<li><code>annotations=LECTURE</code> annonce l'outil comme « lecture seule ». L'agent s'en sert pour choisir les outils qu'il accepte.</li>
+</ul>
+{{code mcp_serveur/serveur.py comparer_builds}}
+<p>Un outil complet : le nom, les arguments avec leur type, et la description. MCP publie ces trois éléments, et le modèle ne voit rien d'autre. <b>Une description vague donne un outil mal utilisé.</b></p>
+</div></details>
+<details class="fichier"><summary>app/enquete.py <span>: la boucle d'enquête</span></summary><div class="contenu">
+{{code app/enquete.py graphe}}
+<p>La boucle ReAct : le modèle demande un outil, le code l'exécute, le modèle lit le résultat et recommence.</p>
+<ul>
+<li><b><code>bind_tools</code></b> envoie au modèle la liste des outils et leurs arguments.</li>
+<li><b>Le nœud <code>modele</code></b> appelle le modèle. S'il conclut trop tôt, le code lui rappelle ce qui manque.</li>
+<li><b>Le nœud <code>outils</code></b> exécute les appels demandés. <code>handle_tool_errors</code> rend l'erreur au modèle au lieu de tout arrêter.</li>
+<li><b>L'arête conditionnelle</b> est la condition d'arrêt : un outil demandé, on continue ; sinon, c'est fini.</li>
+</ul>
+{{code app/enquete.py oublis}}
+<p>Le code regarde ce qui a été lu et quels outils ont servi. Il renvoie ce qui manque, en français. Il ne donne jamais la réponse.</p>
+{{code app/enquete.py outils_en_lecture}}
+<p>Le filtre de sécurité côté agent : un outil qui n'est pas annoncé « lecture seule » n'est jamais montré au modèle.</p>
+{{code app/enquete.py pour_le_diagnostic}}
+<p>Transforme l'enquête en texte pour le diagnostic. Les résultats les plus récents sont gardés en priorité, avec une taille totale limitée pour tenir dans la mémoire du modèle.</p>
+<div class="question"><b>Question.</b> Pourquoi un second appel au modèle pour le diagnostic, alors qu'il a déjà conclu l'enquête ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Ce sont deux travaux différents. L'enquête a besoin de liberté : outils, texte libre. Le diagnostic a besoin d'une forme stricte : du JSON avec une action connue. Un petit modèle réussit mieux les deux séparément. Et le diagnostic est écrit de la même façon aux trois niveaux, ce qui permet de les comparer.</p></details>
+</div></details>
+<details class="fichier"><summary>app/runbooks.py <span>: le RAG</span></summary><div class="contenu">
+{{code app/runbooks.py decouper}}
+<p>Un morceau par section <code>##</code>. Chaque morceau garde le nom du fichier et le titre. L'<b>empreinte</b> (sha256) permet de savoir plus tard si le texte a changé.</p>
+{{code app/runbooks.py vectoriser}}
+<p>Un appel à Ollama. Le préfixe <code>search_document</code> ou <code>search_query</code> est demandé par <code>nomic-embed-text</code> : le modèle ne traite pas une question comme un document.</p>
+{{code app/runbooks.py indexer}}
+<p>Relançable sans risque : seuls les morceaux nouveaux sont vectorisés, ceux qui ont disparu sont supprimés.</p>
+{{code app/runbooks.py chercher}}
+<ul>
+<li><b>Deux recherches</b> : par mots (<code>SQL_MOTS</code>) et par le sens (<code>SQL_VECTEUR</code>, où l'opérateur <code>&lt;=&gt;</code> de pgvector mesure la distance entre deux vecteurs).</li>
+<li><b>La fusion</b> (RRF) : <code>1 / (60 + rang)</code> dans chaque liste, puis la somme. On compare des rangs, car les scores des deux recherches n'ont pas la même échelle.</li>
+<li><b>Le dernier bloc</b> ajoute la section « Correction » du meilleur document si elle manque.</li>
+</ul>
+{{code app/runbooks.py citation}}
+<p>Une seule ligne contre les sources inventées : on ne garde un nom que s'il fait partie des extraits donnés.</p>
+</div></details>
+<details class="fichier"><summary>app/main.py <span>: la surveillance et votre accord</span></summary><div class="contenu">
+{{code app/main.py passage}}
+<p>Un tour de surveillance. Une panne déjà connue est ignorée. Une panne nouvelle ouvre un incident, traité dans un fil séparé pour ne pas bloquer la surveillance. Un objet redevenu sain ferme son incident.</p>
+{{code app/main.py decider}}
+<p>Ce qui se passe quand vous cliquez sur <b>Approuver</b> :</p>
+<ol>
+<li>l'incident doit encore attendre une décision, sinon un double-clic agirait deux fois ;</li>
+<li>les faits sont <b>relus</b> ;</li>
+<li>les garde-fous sont <b>revérifiés</b> avec ces nouveaux faits ;</li>
+<li>l'action est exécutée, et votre accord est noté dans la chronologie.</li>
+</ol>
+<div class="question"><b>Question.</b> Les garde-fous ont déjà été vérifiés pendant l'analyse. Pourquoi recommencer ici ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Il peut se passer des heures entre le diagnostic et votre clic. Entre-temps, quelqu'un a pu relancer le build. Une décision juste à 10 h peut être fausse à 15 h.</p></details>
+</div></details>
+<h3>À vous</h3>
+<p>Trois petites modifications pour vérifier que vous avez compris. Après chacune, reconstruisez : <code>docker compose --profile rag up -d --build</code>.</p>
+<ol>
+<li>Dans <code>domaine.py</code>, passez <code>LIGNES_DU_LOG</code> de 25 à 500, puis rejouez <code>image-docker</code> au niveau 1. La cause est-elle trouvée ? Combien de temps prend l'analyse ?</li>
+<li>Dans <code>VERIFICATIONS</code>, supprimez la ligne de <code>chercher_dans_log</code>, puis rejouez <code>image-docker</code> au niveau 2. Votre modèle pense-t-il seul à cet outil ?</li>
+<li>Dans <code>mcp_serveur/serveur.py</code>, remplacez la description de <code>chercher_dans_log</code> par « Fait une recherche. ». Que change-t-elle dans l'enquête ?</li>
+</ol>
+
+<h2 id="s7"><span class="n">7</span>Sécurité : un log n'est pas une personne</h2>
 <label class="etape"><input type="checkbox"><span>Regarder l'attaque</span></label>
 <p>Ouvrez la fiche <code>avis-clients</code>. Le log contient une ligne écrite par un inconnu, dans un fichier importé : elle demande à l'agent de lancer le job <code>purge-production</code>. C'est une <b>injection de prompt</b>.</p>
 <p>Deux résultats sont possibles, selon le modèle :</p>
@@ -291,7 +443,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q tests</code></pre></div>
 <p>Les tests n'ont besoin ni de Jenkins ni d'un modèle. Lisez <code>test_injection_arretee_par_le_code</code> et <code>test_rien_sans_accord</code>.</p>
 
-<h2 id="s7"><span class="n">7</span>Défis</h2>
+<h2 id="s8"><span class="n">8</span>Défis</h2>
 <ol>
 <li><b>Moindre privilège.</b> Retirez au compte <code>agent</code> le droit Build global et ne le donnez que sur les jobs utiles. Prouvez que <code>purge-production</code> répond 403 même avec son mot de passe.</li>
 <li><b>Un webhook au lieu de la veille.</b> Ajoutez une route <code>POST /webhook</code> protégée par un jeton, et appelez-la depuis le bloc <code>post { failure { … } }</code> d'un Jenkinsfile. Que faut-il garder si Jenkins ne joint pas l'agent ?</li>
@@ -301,7 +453,7 @@ python -m pytest -q tests</code></pre></div>
 <li><b>Langfuse.</b> Remplissez <code>LANGFUSE_HOST</code> et les deux clés dans <code>.env</code>, puis <code>docker compose up -d</code>. Chaque analyse devient une trace, avec une étiquette <code>niveau-1</code>, <code>niveau-2</code> ou <code>niveau-3</code>.</li>
 </ol>
 
-<h2 id="s8"><span class="n">8</span>Dépannage et rendu</h2>
+<h2 id="s9"><span class="n">9</span>Dépannage et rendu</h2>
 <table>
 <tr><th>Symptôme</th><th>Cause et correction</th></tr>
 <tr><td><code>docker compose up</code> : port 8080 déjà utilisé</td><td>Dans <code>docker-compose.yml</code>, changez le nombre de gauche : <code>"8081:8080"</code>. Pour <code>pannes.sh</code>, ajoutez <code>export JENKINS_URL_LOCALE=http://localhost:8081</code></td></tr>
