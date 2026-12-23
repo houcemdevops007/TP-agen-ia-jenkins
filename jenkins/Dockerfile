@@ -4,4 +4,4 @@ ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false"
 RUN jenkins-plugin-cli --plugins workflow-aggregator matrix-auth
 COPY init.groovy.d/ /usr/share/jenkins/ref/init.groovy.d/
 COPY pipelines/ /opt/pipelines/
-COPY --chmod=755 demo/ /opt/demo/
+COPY demo/ /opt/demo/

@@ -35,6 +35,9 @@
 
 <h2 id="s1"><span class="n">1</span>Installer le lab</h2>
 <p>Tout tourne sur une seule machine Docker : Jenkins, l'agent, une fausse messagerie, puis le serveur MCP et la base des runbooks.</p>
+<label class="etape"><input type="checkbox"><span>Vérifier Docker Compose</span></label>
+<div class="bloc"><pre><code>docker compose version</code></pre></div>
+<p>Si la réponse est « unknown command » ou l'aide de Docker, le plugin manque. Sur Ubuntu : <code>sudo apt update &amp;&amp; sudo apt install -y docker-compose-v2 docker-buildx</code>. Avec le dépôt officiel de Docker : <code>sudo apt install -y docker-compose-plugin docker-buildx-plugin</code>.</p>
 <label class="etape"><input type="checkbox"><span>Récupérer le projet</span></label>
 <div class="bloc"><pre><code>git clone https://github.com/houcemdevops007/TP-agen-ia-jenkins.git
 cd TP-agen-ia-jenkins</code></pre></div>
@@ -497,6 +500,8 @@ python -m pytest -q tests</code></pre></div>
 <tr><td><code>docker compose up</code> : port 8080 déjà utilisé</td><td>Dans <code>docker-compose.yml</code>, changez le nombre de gauche : <code>"8081:8080"</code>. Pour <code>pannes.sh</code>, ajoutez <code>export JENKINS_URL_LOCALE=http://localhost:8081</code></td></tr>
 <tr><td>Le conteneur <code>jenkins</code> s'arrête, « mot de passe manquant »</td><td><code>.env</code> absent ou incomplet : <code>./preparer.sh</code>, puis <code>docker compose up -d</code></td></tr>
 <tr><td><code>jenkins-plugin-cli</code> échoue pendant le build</td><td>La machine ne joint pas <code>updates.jenkins.io</code> : proxy ou pare-feu</td></tr>
+<tr><td>« unknown flag: --build »</td><td>Le plugin Compose n'est pas installé (partie 1, première étape)</td></tr>
+<tr><td>Le build reste bloqué sur <code>jenkins-plugin-cli</code></td><td>Comptez jusqu'à dix minutes. Au-delà : <code>docker build --network host -t tp-agent-jenkins-jenkins jenkins/</code>, puis <code>docker compose up -d</code> sans <code>--build</code></td></tr>
 <tr><td>La page dit « surveillance en erreur »</td><td>Lisez le détail affiché. 401 : les mots de passe de <code>.env</code> ont changé après la création de Jenkins, faites <code>docker compose up -d</code></td></tr>
 <tr><td>« Diagnostic impossible : ConnectError »</td><td>L'agent ne joint pas le modèle : <code>docker compose exec agent python -c "import httpx,os; print(httpx.get(os.environ['OLLAMA_URL']).text)"</code></td></tr>
 <tr><td>Diagnostic impossible, erreur 404</td><td>Nom du modèle absent d'Ollama : corrigez-le dans les réglages</td></tr>
