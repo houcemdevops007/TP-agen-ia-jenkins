@@ -265,7 +265,7 @@ docker compose exec agent python -m app.runbooks chercher "le serveur de recette
 <label class="etape"><input type="checkbox"><span>Changer de modèle</span></label>
 <p>Dans <b>Réglages et vérifications</b>, essayez un autre modèle présent sur votre Ollama, puis rejouez <code>image-docker</code>. Notez ce qui change : la cause, l'action, la durée.</p>
 <h3>Voir l'agent dans la console du TP1</h3>
-<p>Cette partie est pour ceux qui ont déployé la console du TP1 sur leur cluster. Sa page <b>Jenkins et Argo CD</b> montre les incidents de cet agent, et permet d'approuver, de refuser et de changer de niveau. Il faut une image récente de la console.</p>
+<p>Cette partie est pour ceux qui ont déployé la console du TP1 sur leur cluster. Sa page <b>Jenkins</b> montre les incidents de cet agent, et permet d'approuver, de refuser et de changer de niveau. Il faut une image récente de la console.</p>
 <table>
 <tr><th>Machine</th><th>Ce qu'on y fait</th></tr>
 <tr><td>🐳 <b>Machine Docker</b></td><td>Construire et envoyer l'image de la console. L'agent Jenkins y tourne déjà.</td></tr>
@@ -300,7 +300,7 @@ kubectl -n agent-ia exec deploy/agent-ia-console -c console -- ls console/agents
 <li>Ouvrez la console, <code>http://IP_DU_NOEUD:30881</code>, page <b>Intégrations</b>.</li>
 <li>Carte <b>Agent Jenkins (projet)</b>, « Adresse et clés » : mettez <code>http://IP_MACHINE_DOCKER:8090</code> et le mot de passe. Pas <code>localhost</code> : la console tourne dans le cluster, <code>localhost</code> y désigne son propre pod.</li>
 <li>Cliquez sur <b>Enregistrer les adresses et les clés</b>. La carte passe à « connecté ».</li>
-<li>Ouvrez la page <b>Jenkins et Argo CD</b>, puis lancez <code>./pannes.sh dependances-web</code> sur la machine Docker. L'incident apparaît en moins d'une minute : approuvez-le depuis la console.</li>
+<li>Ouvrez la page <b>Jenkins</b>, puis lancez <code>./pannes.sh dependances-web</code> sur la machine Docker. L'incident apparaît en moins d'une minute : approuvez-le depuis la console.</li>
 </ol>
 <div class="question"><b>Question.</b> La console approuve une action. Qui vérifie les garde-fous : la console ou l'agent ?</div>
 <details class="reponse"><summary>Réponse</summary><p>L'agent. La console ne fait que transmettre votre accord. L'agent relit Jenkins et revérifie ses propres règles avant d'agir. Une console mal programmée ou piratée ne peut donc pas lui faire lancer un job interdit.</p></details>
@@ -512,7 +512,7 @@ python -m pytest -q tests</code></pre></div>
 <tr><td>Indexation : 404 sur <code>/api/embed</code></td><td><code>nomic-embed-text</code> absent d'Ollama</td></tr>
 <tr><td>Console : agent Jenkins « injoignable »</td><td>Adresse en <code>localhost</code>, ou port 8090 fermé (partie 5)</td></tr>
 <tr><td>Console : « refuse le mot de passe »</td><td>Recopiez <code>AGENT_MOT_DE_PASSE</code> du fichier <code>.env</code>, pas le mot de passe de Jenkins</td></tr>
-<tr><td>Pas de page « Jenkins et Argo CD » dans la console</td><td>Ancienne image : nouveau tag, puis Ctrl + Maj + R dans le navigateur</td></tr>
+<tr><td>Pas d'onglet « Jenkins » dans la console</td><td>Ancienne image : nouveau tag, puis Ctrl + Maj + R dans le navigateur</td></tr>
 <tr><td>Un incident reste « analyse en cours »</td><td>Une analyse à la fois, et Ollama est peut-être occupé. Voyez <code>docker compose logs -f agent</code></td></tr>
 </table>
 <p>Tout remettre à zéro (Jenkins, incidents et base des runbooks sont effacés) :</p>
