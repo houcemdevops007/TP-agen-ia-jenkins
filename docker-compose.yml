@@ -1,0 +1,73 @@
+# Le lab complet : Jenkins, l'agent, le serveur MCP, la base des runbooks et une fausse messagerie.
+#   ./preparer.sh && docker compose up -d --build
+name: tp-agent-jenkins
+
+services:
+  jenkins:
+    build: jenkins
+    ports: ["8080:8080"]
+    environment:
+      JENKINS_ADMIN_MDP: ${JENKINS_ADMIN_MDP}
+      JENKINS_AGENT_MDP: ${JENKINS_AGENT_MDP}
+      JENKINS_LECTEUR_MDP: ${JENKINS_LECTEUR_MDP}
+    volumes: ["jenkins:/var/jenkins_home"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/login >/dev/null"]
+      interval: 10s
+      start_period: 180s
+      retries: 30
+
+  mailpit:                                    # reçoit les emails de l'agent sans les envoyer
+    image: axllent/mailpit:v1.27
+    ports: ["8025:8025"]
+
+  agent:
+    build: .
+    image: tp-agent-jenkins:local
+    ports: ["8090:8080"]
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_URL_PUBLIQUE: http://${ADRESSE}:8080
+      JENKINS_UTILISATEUR: agent               # lire + lancer un build
+      JENKINS_MOT_DE_PASSE: ${JENKINS_AGENT_MDP}
+      JOBS_AUTORISES: maintenance-nettoyage
+      URL_PUBLIQUE: http://${ADRESSE}:8090
+      AGENT_MOT_DE_PASSE: ${AGENT_MOT_DE_PASSE}
+      MCP_URL: http://mcp:8080/mcp
+      RAG_DSN: postgresql://rag:${RAG_MDP}@pgvector:5432/rag
+      SMTP_HOTE: mailpit
+      NIVEAU: ${NIVEAU}
+      LLM_API: ${LLM_API}
+      LLM_URL: ${LLM_URL}
+      LLM_MODELE: ${LLM_MODELE}
+      LLM_CLE: ${LLM_CLE}
+      OLLAMA_URL: ${OLLAMA_URL}
+      CANDIDAT: ${CANDIDAT}
+      LANGFUSE_HOST: ${LANGFUSE_HOST}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+    volumes: ["agent:/data", "./runbooks:/srv/runbooks:ro"]     # runbooks/ se modifie sans reconstruire l'image
+    depends_on: {jenkins: {condition: service_healthy}}
+
+  # ----- niveau 2 : docker compose --profile mcp up -d
+  mcp:
+    image: tp-agent-jenkins:local
+    profiles: [mcp, rag]
+    command: ["python", "-m", "mcp_serveur.serveur"]
+    ports: ["127.0.0.1:8091:8080"]             # pour MCP Inspector, depuis cette machine seulement
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_UTILISATEUR: lecteur             # lire, rien d'autre
+      JENKINS_MOT_DE_PASSE: ${JENKINS_LECTEUR_MDP}
+      MCP_HOTES_AUTORISES: "mcp:8080,localhost:*,127.0.0.1:*"
+    depends_on: [agent]
+
+  # ----- niveau 3 : docker compose --profile rag up -d
+  pgvector:
+    image: pgvector/pgvector:pg17
+    profiles: [rag]
+    environment: {POSTGRES_USER: rag, POSTGRES_DB: rag, POSTGRES_PASSWORD: "${RAG_MDP}"}
+    volumes: ["pgvector:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U rag"], interval: 5s, retries: 20}
+
+volumes: {jenkins: {}, agent: {}, pgvector: {}}

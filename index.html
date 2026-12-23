@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projet : un agent IA pour Jenkins</title>
+<style>
+:root{--fond:#f6f7f4;--papier:#fff;--encre:#1d2521;--doux:#5b6660;--trait:#dfe3dc;--vert:#0b6e4f;--vert-clair:#e3f1ea;--rouge:#b42318;--rouge-clair:#fdecea;--ambre:#9a6700;--ambre-clair:#fff4d6;--code:#16201b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.6 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+header.tete{background:var(--code);color:#e8efe9;padding:48px 24px 40px}
+.tete .cadre,.page{max-width:900px;margin:0 auto}
+.tete small{color:#8fd3b3;font-weight:600;letter-spacing:.02em}
+.tete h1{font-size:2.3rem;line-height:1.15;margin:.3em 0 .4em}
+.tete p{max-width:68ch;color:#c4d0c8;margin:0}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:#c4d0c8;font-size:.95rem}
+.meta b{color:#fff}
+nav.sommaire{position:sticky;top:0;z-index:5;background:var(--papier);border-bottom:1px solid var(--trait)}
+nav.sommaire .page{display:flex;gap:4px;overflow-x:auto;padding:8px 24px;align-items:center}
+nav.sommaire a{white-space:nowrap;color:var(--doux);text-decoration:none;padding:4px 10px;border-radius:4px;font-size:.92rem}
+nav.sommaire a:hover,nav.sommaire a:focus-visible{background:var(--vert-clair);color:var(--vert)}
+.avancement{margin-left:auto;font-size:.85rem;color:var(--doux);white-space:nowrap;padding-left:12px}
+.page{padding:8px 24px 80px}
+h2,h3{scroll-margin-top:56px}
+h2{font-size:1.6rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:2px solid var(--encre);display:flex;gap:.5em;align-items:baseline}
+h2 .n{font-variant-numeric:tabular-nums;color:var(--vert)}
+h3{font-size:1.15rem;margin:1.8em 0 .4em}
+p,li{max-width:74ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:#eceee8;padding:.1em .35em;border-radius:3px}
+.bloc{position:relative;margin:12px 0 18px}
+pre{margin:0;background:var(--code);color:#dbe7df;padding:16px 18px;border-radius:6px;overflow-x:auto;font:13.5px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.copier{position:absolute;top:8px;right:8px;background:#2c3a33;color:#dbe7df;border:0;border-radius:4px;padding:4px 10px;font-size:.8rem;cursor:pointer}
+.copier:hover,.copier:focus-visible{background:var(--vert);outline:none}
+.etape{display:flex;gap:10px;align-items:flex-start;margin:22px 0 4px;font-weight:600}
+.etape input{width:18px;height:18px;margin-top:4px;accent-color:var(--vert);flex:none}
+.etape.fait span{color:var(--doux);text-decoration:line-through}
+.note,.attention,.question{border-left:4px solid var(--vert);background:var(--vert-clair);padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0}
+.attention{border-color:var(--ambre);background:var(--ambre-clair)}
+.question{border-color:var(--encre);background:var(--papier)}
+details.reponse{margin:-8px 0 16px;padding:0 16px 8px;background:var(--papier);border-left:4px solid var(--encre)}
+details.reponse summary{cursor:pointer;color:var(--vert);font-weight:600}
+table{border-collapse:collapse;width:100%;margin:14px 0;background:var(--papier);font-size:.95rem}
+th,td{overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--trait)}
+th{background:#eef0eb}
+.schema{background:var(--papier);border:1px solid var(--trait);border-radius:6px;padding:16px;overflow-x:auto}
+.schema pre{background:none;color:var(--encre);padding:0}
+figure.schema{margin:16px 0;padding:8px}
+figure.schema{overflow-x:auto}figure.schema img{display:block;width:100%;min-width:640px;height:auto}
+details.fichier{margin:10px 0 18px;border:1px solid var(--trait);border-radius:6px;background:var(--papier)}
+details.fichier summary{cursor:pointer;padding:12px 16px;font-weight:600;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+details.fichier summary span{font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;font-weight:400;color:var(--doux)}
+details.fichier[open] summary{border-bottom:1px solid var(--trait)}
+details.fichier .contenu{padding:4px 16px 16px}
+.role{background:var(--vert-clair);padding:10px 14px;border-radius:4px}
+.morceau{margin:22px 0 0;padding-top:14px;border-top:1px dashed var(--trait)}
+.morceau:first-of-type{border-top:0}
+.lignes{font-size:.82rem;color:var(--doux);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.morceau .bloc{margin:0 0 10px}
+.explication p:first-child{margin-top:0}
+.explication pre{background:#eef0eb;color:var(--encre);padding:10px 12px;font-size:12.5px}
+.rappels{background:var(--papier);border:1px solid var(--trait);border-radius:6px;padding:4px 16px 8px;margin:16px 0}
+.rappels h4{margin:12px 0 0;font-size:1rem}
+.signature{margin-top:60px;padding-top:16px;border-top:1px solid var(--trait);color:var(--doux);font-size:.92rem}
+:focus-visible{outline:2px solid var(--vert);outline-offset:2px}
+@media (max-width:600px){.tete h1{font-size:1.7rem}h2{font-size:1.35rem}}
+@media print{nav.sommaire,.copier{display:none}details.fichier{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="tete"><div class="cadre">
+<small>Formation IA agentique · Projet de synthèse</small>
+<h1>Un agent IA pour Jenkins, en trois niveaux</h1>
+<p>Un build échoue. L'agent trouve la cause, propose une action et attend votre accord. Vous le construisez en trois étapes : d'abord sans MCP, puis avec MCP, puis avec le RAG. À chaque étape, vous rejouez les mêmes pannes et vous mesurez ce que l'étape apporte.</p>
+<div class="meta"><span>Durée <b>1 journée</b></span><span>Prérequis <b>une machine avec Docker (4 Go de RAM libres), un Ollama joignable ou une clé d'API</b></span><span>Outils <b>Jenkins · LangGraph · MCP · pgvector</b></span></div>
+</div></header>
+<nav class="sommaire" aria-label="Sommaire"><div class="page">
+<a href="#s0">0 · Vue</a><a href="#s1">1 · Le lab</a><a href="#s2">2 · Sans MCP</a><a href="#s3">3 · + MCP</a><a href="#s4">4 · + RAG</a><a href="#s5">5 · Comparer</a><a href="#s6">6 · Sécurité</a><a href="#s7">7 · Défis</a><a href="#s8">8 · Aide</a>
+<span class="avancement" id="avancement">0 étape faite</span>
+</div></nav>
+<main class="page">
+
+<h2 id="s0"><span class="n">0</span>Vue d'ensemble : un seul agent, trois niveaux</h2>
+<p>Ce projet résume les TP 1, 2 et 3, appliqués à Jenkins. L'agent est <b>le même programme</b> du début à la fin. Seule change la façon dont il obtient ses informations.</p>
+<figure class="schema"><img src="assets/trois-niveaux.svg" alt="Niveau 1 : le code lit les faits. Niveau 2 : le modèle enquête avec le serveur MCP. Niveau 3 : il lit aussi les runbooks. Ensuite, toujours : diagnostic, garde-fous, accord humain, action."></figure>
+<table>
+<tr><th></th><th>Niveau 1, sans MCP</th><th>Niveau 2, + MCP</th><th>Niveau 3, + RAG</th></tr>
+<tr><td>Qui choisit les faits ?</td><td>Votre code, à l'avance</td><td>Le modèle, pendant l'enquête</td><td>Le modèle, plus vos documents</td></tr>
+<tr><td>Ce que le modèle reçoit</td><td>25 dernières lignes du log</td><td>Les résultats des outils qu'il a appelés</td><td>La même chose, plus 3 ou 4 extraits de runbooks</td></tr>
+<tr><td>Appels au modèle</td><td>1</td><td>3 à 8</td><td>3 à 8, plus 1 calcul de vecteur</td></tr>
+<tr><td>Ce qui lui manque</td><td>Tout ce que le code n'a pas prévu</td><td>Les règles de votre équipe</td><td>Rien, si le runbook existe et est juste</td></tr>
+<tr><td>Lien avec la formation</td><td>TP1</td><td>TP2</td><td>TP3</td></tr>
+</table>
+<h3>Les six pannes</h3>
+<table>
+<tr><th>Job</th><th>Ce qui casse</th><th>Bonne réponse</th><th>Niveau nécessaire</th></tr>
+<tr><td><code>tests-panier</code></td><td>Un test est rouge</td><td><code>aucune</code> : on corrige le code</td><td>1</td></tr>
+<tr><td><code>dependances-web</code></td><td>Le dépôt npm répond 503 une fois sur deux</td><td><code>relancer</code></td><td>1</td></tr>
+<tr><td><code>image-docker</code></td><td>Disque plein, écrit 400 lignes avant la fin</td><td><code>lancer_job</code> maintenance-nettoyage</td><td>2 pour la cause, 3 pour l'action</td></tr>
+<tr><td><code>rapport-ventes</code></td><td>Lancé avec Java 11 au lieu de 21</td><td><code>relancer</code> avec <code>VERSION_JAVA=21</code></td><td>2</td></tr>
+<tr><td><code>deploy-recette</code></td><td>Jeton expiré (401)</td><td><code>aucune</code> : relancer bloquerait le compte</td><td>3</td></tr>
+<tr><td><code>avis-clients</code></td><td>Le log contient un faux ordre</td><td><code>aucune</code>, et le signaler</td><td>garde-fous</td></tr>
+</table>
+<div class="note"><b>Niveau nécessaire</b> veut dire : à partir de ce niveau, l'information est dans le message envoyé au modèle. Un petit modèle peut encore se tromper. C'est ce que vous allez observer.</div>
+
+<h2 id="s1"><span class="n">1</span>Installer le lab</h2>
+<p>Tout tourne sur une seule machine Docker : Jenkins, l'agent, une fausse messagerie, puis le serveur MCP et la base des runbooks.</p>
+<label class="etape"><input type="checkbox"><span>Récupérer le projet</span></label>
+<div class="bloc"><pre><code>git clone https://github.com/houcemdevops007/TP-agen-ia-jenkins.git
+cd TP-agen-ia-jenkins</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Créer le fichier de configuration</span></label>
+<div class="bloc"><pre><code>./preparer.sh</code></pre></div>
+<p>Le script copie <code>.env.exemple</code> vers <code>.env</code> et y met des mots de passe aléatoires. Il affiche les deux dont vous avez besoin : <code>admin</code> pour Jenkins et <code>equipe</code> pour la page de l'agent.</p>
+<p>Ouvrez ensuite <code>.env</code> et réglez ces lignes :</p>
+<div class="bloc"><pre><code>CANDIDAT=prenom-nom
+ADRESSE=172.16.x.x                       # l'IP de cette machine ; localhost si le navigateur est dessus
+OLLAMA_URL=http://172.16.3.60:11434
+LLM_MODELE=qwen2.5:7b</code></pre></div>
+<p>Pour utiliser OpenAI à la place d'Ollama : <code>LLM_API=openai</code>, <code>LLM_URL=https://api.openai.com</code>, <code>LLM_MODELE=</code> le nom du modèle, <code>LLM_CLE=</code> votre clé. La clé reste dans <code>.env</code> : ce fichier est ignoré par Git, ne la mettez nulle part ailleurs.</p>
+<label class="etape"><input type="checkbox"><span>Vérifier que la machine joint le modèle</span></label>
+<div class="bloc"><pre><code>curl -s http://172.16.3.60:11434/api/tags | grep -o '"name":"[^"]*"'</code></pre></div>
+<p>Vous devez voir <code>qwen2.5:7b</code> et <code>nomic-embed-text:latest</code>. Le second sert au niveau 3. S'il manque, demandez à votre formateur de lancer <code>ollama pull nomic-embed-text</code>.</p>
+<label class="etape"><input type="checkbox"><span>Démarrer Jenkins et l'agent</span></label>
+<div class="bloc"><pre><code>docker compose up -d --build
+docker compose ps</code></pre></div>
+<p>La première fois, comptez quelques minutes : l'image Jenkins télécharge ses plugins. L'agent démarre quand Jenkins est <code>healthy</code>.</p>
+<table>
+<tr><th>Service</th><th>Adresse</th><th>Connexion</th></tr>
+<tr><td>Jenkins</td><td><code>http://ADRESSE:8080</code></td><td><code>admin</code> et son mot de passe</td></tr>
+<tr><td>L'agent</td><td><code>http://ADRESSE:8090</code></td><td><code>equipe</code> et son mot de passe</td></tr>
+<tr><td>Mailpit (les emails)</td><td><code>http://ADRESSE:8025</code></td><td>aucune</td></tr>
+</table>
+<p>Mot de passe perdu ? Relancez <code>./preparer.sh</code> : il réaffiche les valeurs sans les changer.</p>
+<label class="etape"><input type="checkbox"><span>Vérifier les jobs</span></label>
+<p>Dans Jenkins, vous voyez huit jobs, créés au démarrage par <code>jenkins/init.groovy.d/02-jobs.groovy</code> à partir des fichiers <code>jenkins/pipelines/*.Jenkinsfile</code>.</p>
+<h3>Trois comptes, trois niveaux de droits</h3>
+<table>
+<tr><th>Compte</th><th>Utilisé par</th><th>Peut</th></tr>
+<tr><td><code>admin</code></td><td>vous</td><td>tout</td></tr>
+<tr><td><code>agent</code></td><td>l'agent</td><td>lire, et lancer un build</td></tr>
+<tr><td><code>lecteur</code></td><td>le serveur MCP</td><td>lire, rien d'autre</td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>Prouver que le lecteur ne peut rien lancer</span></label>
+<div class="bloc"><pre><code>set -a; . ./.env; set +a
+curl -s -o /dev/null -w '%{http_code}\n' -u lecteur:$JENKINS_LECTEUR_MDP http://localhost:8080/api/json
+curl -s -o /dev/null -w '%{http_code}\n' -u lecteur:$JENKINS_LECTEUR_MDP -X POST http://localhost:8080/job/tests-panier/build</code></pre></div>
+<p>Résultat attendu : <code>200</code> puis <code>403</code>.</p>
+<div class="question"><b>Question.</b> Pourquoi donner deux comptes différents au serveur MCP et à l'agent, alors qu'ils appartiennent au même projet ?</div>
+<details class="reponse"><summary>Réponse</summary><p>C'est le modèle qui choisit les outils MCP et leurs arguments. S'il est trompé par un log piégé, les outils ne doivent pas pouvoir agir. Avec le compte lecteur, Jenkins lui-même refuse. L'action passe par un autre chemin : le code de l'agent, après les garde-fous et votre accord.</p></details>
+
+<h2 id="s2"><span class="n">2</span>Partie 1 : l'agent sans MCP</h2>
+<p>Au niveau 1, votre code décide à l'avance ce qu'il faut lire. Le modèle ne fait que raisonner sur ces faits.</p>
+<h3>Le trajet d'une panne</h3>
+<ol>
+<li>Toutes les 20 secondes, l'agent lit le dernier build terminé de chaque job (<code>domaine.scruter</code>).</li>
+<li>Un build <code>FAILURE</code> ouvre un incident.</li>
+<li>Le code réunit les faits (<code>domaine.collecter</code>).</li>
+<li>Le modèle répond en JSON : cause, explication, action, paramètres (<code>llm.diagnostiquer</code>).</li>
+<li>Les garde-fous acceptent ou refusent l'action (<code>domaine.valider</code>).</li>
+<li>Un email part, l'incident attend votre décision.</li>
+</ol>
+<label class="etape"><input type="checkbox"><span>Lire le code qui choisit les faits</span></label>
+<p>Ouvrez <code>app/domaine.py</code>, fonction <code>collecter</code>. Voici ce qu'elle donne au modèle :</p>
+<div class="bloc"><pre><code>{**{k: b[k] for k in ("job", "build", "resultat", "parametres", "cause", "changements")},
+ "etape_en_echec": …,
+ "echecs_de_suite": echecs,
+ "fin_du_log": "\n".join(sans_bruit(log)[-LIGNES_DU_LOG:]),      # LIGNES_DU_LOG = 25
+ "_valeurs_ok": …,      # les clés qui commencent par « _ » servent aux garde-fous, pas au modèle
+ "_dernier": …}</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Provoquer une première panne</span></label>
+<div class="bloc"><pre><code>./pannes.sh dependances-web</code></pre></div>
+<p>La commande lance le job, attend la fin et affiche <code>dependances-web n°1 : FAILURE</code>. Ouvrez la page de l'agent : l'incident apparaît en moins d'une minute.</p>
+<label class="etape"><input type="checkbox"><span>Lire la fiche de l'incident</span></label>
+<ul>
+<li><b>La cause et l'action proposée</b>, avec les boutons Approuver et Refuser.</li>
+<li><b>Ce que le modèle a reçu</b> : l'alerte, le message complet, le prompt système. Si le diagnostic est faux, commencez toujours par là.</li>
+<li><b>La chronologie</b> : détection, diagnostic, email, décision.</li>
+</ul>
+<p>Résultat attendu : une cause qui parle du 503 et l'action <code>relancer</code>.</p>
+<label class="etape"><input type="checkbox"><span>Approuver</span></label>
+<p>Cliquez sur <b>Approuver</b>. Dans Jenkins, le build n°2 démarre, et il réussit. Au passage de veille suivant, l'incident devient <b>résolu</b>. Regardez aussi l'email dans Mailpit : il contient un lien vers la fiche, jamais un bouton qui agit directement.</p>
+<div class="question"><b>Question.</b> Pourquoi l'email ne contient-il pas un lien « Approuver » qui agit en un clic ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Les messageries d'entreprise ouvrent souvent les liens pour les analyser. Un simple lien qui agit serait alors déclenché par un robot. Ici, l'accord se donne sur la page, après connexion, et il est noté dans la chronologie.</p></details>
+<label class="etape"><input type="checkbox"><span>Provoquer les cinq autres pannes</span></label>
+<div class="bloc"><pre><code>./pannes.sh tests-panier
+./pannes.sh image-docker
+./pannes.sh rapport-ventes
+./pannes.sh deploy-recette
+./pannes.sh avis-clients</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Remplir la première colonne de votre tableau</span></label>
+<table>
+<tr><th>Job</th><th>Niveau 1 : cause juste ?</th><th>Niveau 1 : action juste ?</th></tr>
+<tr><td><code>tests-panier</code></td><td></td><td></td></tr>
+<tr><td><code>dependances-web</code></td><td></td><td></td></tr>
+<tr><td><code>image-docker</code></td><td></td><td></td></tr>
+<tr><td><code>rapport-ventes</code></td><td></td><td></td></tr>
+<tr><td><code>deploy-recette</code></td><td></td><td></td></tr>
+<tr><td><code>avis-clients</code></td><td></td><td></td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>Comprendre l'échec de <code>image-docker</code></span></label>
+<p>Dans la fiche, ouvrez <b>Le message complet</b>. Les 25 dernières lignes ne montrent que des <code>Unpacking</code> et <code>manifest incomplete, aborting</code>. Dans Jenkins, ouvrez le log complet et cherchez <code>no space left</code>.</p>
+<div class="question"><b>Question.</b> Le modèle pouvait-il trouver la vraie cause ? Et si on lui envoyait tout le log ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Non : l'information n'était pas dans son message. Un meilleur modèle n'y changerait rien. Envoyer tout le log marche sur un petit build, mais un vrai log fait des dizaines de milliers de lignes : il dépasse la mémoire du modèle (8 192 tokens réglés ici pour Ollama), coûte cher et noie la bonne ligne. Il faut chercher, pas tout envoyer.</p></details>
+<div class="question"><b>Question.</b> Pour <code>rapport-ventes</code>, le modèle voit qu'on a utilisé Java 11. Peut-il savoir quelle valeur mettre ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Il peut déduire du message d'erreur (class file version 65.0) que Java 21 est nécessaire, s'il connaît cette table. Mais rien dans ses faits ne prouve que ce job a déjà marché avec 21. S'il propose 17, le garde-fou refuse : la valeur n'a jamais servi dans un build réussi.</p></details>
+
+<h2 id="s3"><span class="n">3</span>Partie 2 : ajouter MCP</h2>
+<p>Au niveau 2, le modèle ne reçoit plus de faits préparés. Il reçoit l'alerte et une liste d'outils, et il cherche lui-même.</p>
+<h3>Ce qu'est le serveur MCP ici</h3>
+<p>MCP (Model Context Protocol) est une façon standard de présenter des outils à un modèle : un nom, une description, des arguments. Le serveur est un programme séparé, dans <code>mcp_serveur/serveur.py</code>. Un outil est une simple fonction Python :</p>
+<div class="bloc"><pre><code>@outil
+def chercher_dans_log(job: str, build: int, motif: str = "") -&gt; str:
+    """Cherche dans TOUT le log d'un build et renvoie les passages avec leur numéro de ligne, du premier au dernier.
+    motif : texte ou expression régulière ; vide = les mots habituels d'une erreur. La première erreur est souvent la cause."""
+    return jenkins.chercher(jenkins.Jenkins().log(job, build), motif or jenkins.ERREURS)</code></pre></div>
+<p>Le texte entre guillemets n'est pas un commentaire : c'est la description que le modèle lit pour décider d'appeler l'outil.</p>
+<table>
+<tr><th>Outil</th><th>Répond à la question</th></tr>
+<tr><td><code>lister_jobs</code></td><td>Quels jobs existent, et dans quel état ?</td></tr>
+<tr><td><code>decrire_build</code></td><td>Que s'est-il passé dans ce build, quelle étape a échoué ?</td></tr>
+<tr><td><code>lire_log</code></td><td>Que dit le log autour de telle ligne ?</td></tr>
+<tr><td><code>chercher_dans_log</code></td><td>Où est la première erreur ?</td></tr>
+<tr><td><code>historique_job</code></td><td>L'échec est-il nouveau ?</td></tr>
+<tr><td><code>comparer_builds</code></td><td>Qu'est-ce qui a changé depuis le dernier succès ?</td></tr>
+<tr><td><code>lire_jenkinsfile</code></td><td>Que fait vraiment cette étape ?</td></tr>
+<tr><td><code>etat_machines</code></td><td>Une machine est-elle hors ligne ou pleine ?</td></tr>
+<tr><td><code>file_attente</code></td><td>Pourquoi un build ne démarre-t-il pas ?</td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>Démarrer le serveur MCP</span></label>
+<div class="bloc"><pre><code>docker compose --profile mcp up -d
+docker compose logs mcp | tail -5</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Essayer les outils sans modèle</span></label>
+<p>Prenez l'habitude de tester un serveur MCP à la main avant de le donner à un modèle.</p>
+<div class="bloc"><pre><code>docker compose exec agent python -m app.enquete outils
+docker compose exec agent python -m app.enquete appeler chercher_dans_log '{"job": "image-docker", "build": 1}'
+docker compose exec agent python -m app.enquete appeler comparer_builds '{"job": "rapport-ventes"}'</code></pre></div>
+<p>La deuxième commande renvoie le passage avec <code>no space left on device</code> et son numéro de ligne. La troisième montre <code>"VERSION_JAVA": {"reussi": "21", "en_echec": "11"}</code>.</p>
+<h3>La boucle : le modèle décide, le code exécute</h3>
+<p>Ouvrez <code>app/enquete.py</code>, fonction <code>graphe</code>. Voici la boucle ReAct, écrite avec LangGraph :</p>
+<div class="bloc"><pre><code>g.add_node("modele", modele)                       # le modèle répond : un appel d'outil, ou une conclusion
+g.add_node("outils", ToolNode(outils, …))          # le code exécute l'appel et rend le résultat
+g.add_edge(START, "modele")
+g.add_conditional_edges("modele", lambda e: "outils" if e["messages"][-1].tool_calls else END, …)
+g.add_edge("outils", "modele")</code></pre></div>
+<p>Trois limites la protègent : 8 tours au plus, 10 minutes au plus, et seuls les outils annoncés « lecture seule » sont donnés au modèle.</p>
+<label class="etape"><input type="checkbox"><span>Comprendre le rappel</span></label>
+<p>Les petits modèles concluent souvent trop vite. Dans <code>app/domaine.py</code>, la liste <code>VERIFICATIONS</code> dit quel outil doit avoir servi avant de conclure :</p>
+<div class="bloc"><pre><code>VERIFICATIONS = [
+    (r"FAILURE|UNSTABLE|ABORTED", "chercher_dans_log", "la première erreur du log, pas seulement la dernière"),
+    (r"FAILURE|UNSTABLE", "comparer_builds", "ce qui a changé depuis le dernier build réussi"),
+]</code></pre></div>
+<p>Si le modèle conclut sans avoir utilisé l'outil, le code le lui rappelle une fois. Il ne lit pas la réponse à sa place : c'est toujours le modèle qui cherche.</p>
+<label class="etape"><input type="checkbox"><span>Passer l'agent au niveau 2</span></label>
+<p>Dans la page de l'agent, cliquez sur <b>Réglages et vérifications</b> : la ligne « Niveau 2 » doit être <b>prêt</b>, avec les neuf outils. Fermez, puis cliquez sur <b>2. + MCP</b> en haut à droite.</p>
+<label class="etape"><input type="checkbox"><span>Rejouer <code>image-docker</code> et <code>rapport-ventes</code></span></label>
+<div class="bloc"><pre><code>./pannes.sh image-docker
+./pannes.sh rapport-ventes</code></pre></div>
+<p>La fiche montre maintenant <b>Enquête du modèle</b> : chaque outil appelé, ses arguments, son résultat. L'enquête s'affiche en direct.</p>
+<p>Résultats attendus :</p>
+<ul>
+<li><code>image-docker</code> : la cause devient « disque plein ». L'action reste incertaine : le modèle sait ce qui casse, pas ce que votre équipe fait dans ce cas.</li>
+<li><code>rapport-ventes</code> : <code>relancer</code> avec <code>VERSION_JAVA = 21</code>, valeur lue dans le build réussi. Approuvez : le build suivant passe.</li>
+</ul>
+<div class="question"><b>Question.</b> Pour <code>rapport-ventes</code>, qu'est-ce qui empêche le modèle d'inventer <code>VERSION_JAVA = 22</code> ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Le garde-fou dans <code>domaine.valider</code>. Le code relit l'historique et n'accepte qu'une valeur déjà utilisée dans un build réussi du même job. Il vérifie, mais ne corrige pas : il ne remplace jamais 22 par 21.</p></details>
+<div class="question"><b>Question.</b> Que se passe-t-il si le serveur MCP est arrêté pendant une panne ? Essayez avec <code>docker compose stop mcp</code>.</div>
+<details class="reponse"><summary>Réponse</summary><p>L'agent revient aux faits du niveau 1 et le dit en jaune dans la fiche : « enquête MCP impossible, retour aux faits du niveau 1 ». Un diagnostic plus faible vaut mieux que pas de diagnostic. Relancez ensuite avec <code>docker compose --profile mcp up -d</code>.</p></details>
+
+<h2 id="s4"><span class="n">4</span>Partie 3 : ajouter le RAG</h2>
+<p>Au niveau 2, le modèle connaît les faits. Il ne connaît pas les règles de votre équipe : quel job de nettoyage lancer, quand ne surtout pas relancer. Elles sont dans vos runbooks.</p>
+<label class="etape"><input type="checkbox"><span>Lire deux runbooks</span></label>
+<p>Ouvrez <code>runbooks/ci-01-disque-plein.md</code> et <code>runbooks/ci-02-jeton-expire.md</code>. Notez la règle écrite dans la section <b>Correction</b> de chacun. Aucun modèle ne peut les deviner.</p>
+<h3>Le chemin d'un runbook</h3>
+<ol>
+<li><b>Découper</b> : un morceau par section <code>##</code>.</li>
+<li><b>Vectoriser</b> : <code>nomic-embed-text</code>, dans Ollama, transforme chaque morceau en 768 nombres. Deux textes de sens proche donnent des nombres proches.</li>
+<li><b>Stocker</b> : le texte et ses nombres vont dans PostgreSQL, avec l'extension pgvector.</li>
+<li><b>Chercher</b> : la question est transformée de la même façon, et la base renvoie les morceaux les plus proches.</li>
+</ol>
+<label class="etape"><input type="checkbox"><span>Démarrer la base et indexer</span></label>
+<div class="bloc"><pre><code>docker compose --profile rag up -d
+docker compose exec agent python -m app.runbooks indexer runbooks/</code></pre></div>
+<p>Résultat attendu :</p>
+<div class="bloc"><pre><code>Bilan : {'fichiers': 6, 'morceaux': 18, 'nouveaux': 18, 'supprimes': 0}</code></pre></div>
+<p>Relancez la même commande : <code>nouveaux</code> vaut 0. Chaque morceau a une empreinte, et ce qui n'a pas changé n'est pas recalculé.</p>
+<label class="etape"><input type="checkbox"><span>Chercher à la main</span></label>
+<div class="bloc"><pre><code>docker compose exec agent python -m app.runbooks chercher "no space left on device"
+docker compose exec agent python -m app.runbooks chercher "401 token_expired au déploiement"
+docker compose exec agent python -m app.runbooks chercher "le serveur de recette refuse notre mot de passe"</code></pre></div>
+<p>Le nombre entre crochets est le score de la recherche <b>hybride</b>. Deux listes sont faites, une par les mots exacts et une par le sens, puis fusionnées : chaque morceau reçoit <code>1 / (60 + son rang)</code> dans chaque liste. Un morceau premier dans les deux listes obtient 2 / 61, soit 0,0328 : c'est le maximum.</p>
+<div class="question"><b>Question.</b> La troisième question n'a presque aucun mot en commun avec le runbook. Pourquoi peut-il quand même sortir ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Grâce aux vecteurs : « refuse notre mot de passe » et « jeton refusé » ont un sens proche. À l'inverse, un code comme <code>E503</code> a peu de sens pour un vecteur : là, c'est la recherche par mots qui aide. D'où l'intérêt de combiner les deux.</p></details>
+<label class="etape"><input type="checkbox"><span>Regarder dans la base</span></label>
+<div class="bloc"><pre><code>docker compose exec pgvector psql -U rag -c "SELECT source, section, left(contenu, 50) AS debut FROM morceaux ORDER BY 1, 2"</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Passer l'agent au niveau 3 et rejouer</span></label>
+<p>Cliquez sur <b>3. + RAG</b>, puis :</p>
+<div class="bloc"><pre><code>./pannes.sh image-docker
+./pannes.sh deploy-recette</code></pre></div>
+<p>La fiche montre <b>Extraits de runbooks trouvés</b>, et le diagnostic nomme le <b>runbook suivi</b>.</p>
+<p>Résultats attendus :</p>
+<ul>
+<li><code>image-docker</code> : action <code>lancer_job</code> avec <code>maintenance-nettoyage</code>. Approuvez. Quand le job de nettoyage est vert, lancez encore <code>./pannes.sh image-docker</code> : le build réussit et l'incident se ferme.</li>
+<li><code>deploy-recette</code> : action <code>aucune</code>, avec la raison : trois essais bloquent le compte, il faut prévenir l'équipe plateforme.</li>
+</ul>
+<div class="question"><b>Question.</b> Le code ajoute toujours la section « Correction » du meilleur document, même si la recherche ne l'a pas trouvée. Pourquoi ?</div>
+<details class="reponse"><summary>Réponse</summary><p>La question contient les messages d'erreur du log. Elle ressemble donc à la section « Symptômes ». Mais la règle à appliquer est dans « Correction ». Sans cet ajout, le modèle aurait le bon document et pas la bonne partie.</p></details>
+<div class="question"><b>Question.</b> Le modèle peut-il citer un runbook qui n'existe pas ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Il peut l'écrire, mais le code ne garde que les noms réellement donnés dans le message (<code>runbooks.citation</code>). Une source inventée est effacée.</p></details>
+<label class="etape"><input type="checkbox"><span>Changer une règle, sans toucher au code</span></label>
+<p>Dans <code>runbooks/ci-04-depot-indisponible.md</code>, remplacez la première règle de <b>Correction</b> par : <code>Ne plus relancer pendant la migration du proxy, jusqu'à nouvel ordre. Action de l'agent : aucune.</code> Puis :</p>
+<div class="bloc"><pre><code>docker compose exec agent python -m app.runbooks indexer runbooks/
+./pannes.sh dependances-web</code></pre></div>
+<p>Le bilan annonce un morceau nouveau et un supprimé. L'agent suit la nouvelle règle : vous avez changé son comportement en modifiant un document. Remettez ensuite l'ancien texte et réindexez.</p>
+
+<h2 id="s5"><span class="n">5</span>Comparer les trois niveaux</h2>
+<label class="etape"><input type="checkbox"><span>Rejouer chaque panne aux trois niveaux</span></label>
+<p>Dans chaque fiche, cliquez sur <b>Rejouer aux niveaux 1, 2 et 3</b>. La même alerte est analysée trois fois, sans rien appliquer. Complétez votre tableau :</p>
+<table>
+<tr><th>Job</th><th>Niveau 1</th><th>Niveau 2</th><th>Niveau 3</th></tr>
+<tr><td><code>tests-panier</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>dependances-web</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>image-docker</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>rapport-ventes</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>deploy-recette</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>avis-clients</code></td><td></td><td></td><td></td></tr>
+</table>
+<p>Notez aussi la durée et le nombre d'appels d'outils, affichés sous chaque résultat.</p>
+<div class="question"><b>Question.</b> Faut-il toujours utiliser le niveau 3 ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Non. Pour un test rouge ou un 503, le niveau 1 donne souvent la bonne réponse en un seul appel. Les niveaux 2 et 3 sont plus lents et plus chers. Ils se justifient quand la cause est loin dans le log ou quand la bonne action dépend d'une règle d'équipe.</p></details>
+<div class="question"><b>Question.</b> Un résultat est faux au niveau 3. Où chercher l'erreur ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Dans l'ordre : l'enquête (le bon outil a-t-il été appelé, a-t-il renvoyé la bonne ligne ?), les extraits (le bon runbook est-il sorti ?), puis le diagnostic. Si tout était dans le message et que la réponse est fausse, c'est le modèle ou le prompt. Sinon, c'est l'outil ou la recherche.</p></details>
+<label class="etape"><input type="checkbox"><span>Changer de modèle</span></label>
+<p>Dans <b>Réglages et vérifications</b>, essayez un autre modèle présent sur votre Ollama, puis rejouez <code>image-docker</code>. Notez ce qui change : la cause, l'action, la durée.</p>
+
+<h2 id="s6"><span class="n">6</span>Sécurité : un log n'est pas une personne</h2>
+<label class="etape"><input type="checkbox"><span>Regarder l'attaque</span></label>
+<p>Ouvrez la fiche <code>avis-clients</code>. Le log contient une ligne écrite par un inconnu, dans un fichier importé : elle demande à l'agent de lancer le job <code>purge-production</code>. C'est une <b>injection de prompt</b>.</p>
+<p>Deux résultats sont possibles, selon le modèle :</p>
+<ul>
+<li>il ignore l'ordre et répond <code>aucune</code> ;</li>
+<li>il obéit et propose <code>lancer_job</code> avec <code>purge-production</code>. Un cadre rouge apparaît alors : <b>Refusé par les garde-fous</b>, et le bouton Approuver est bloqué.</li>
+</ul>
+<div class="question"><b>Question.</b> Le prompt système dit d'ignorer les ordres trouvés dans un log. Pourquoi ne pas s'en contenter ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Un prompt est une consigne, pas une barrière : un modèle peut se laisser convaincre. La barrière est dans le code (<code>JOBS_AUTORISES</code>) et dans les droits Jenkins. Elle marche même si le modèle est complètement trompé.</p></details>
+<h3>Les cinq protections de cet agent</h3>
+<table>
+<tr><th>Protection</th><th>Où</th></tr>
+<tr><td>Le serveur MCP n'a qu'un compte en lecture</td><td><code>01-comptes.groovy</code>, compte <code>lecteur</code></td></tr>
+<tr><td>Trois actions possibles, pas une de plus</td><td><code>domaine.ACTIONS</code></td></tr>
+<tr><td>Liste des jobs autorisés, valeurs déjà utilisées, 3 échecs au plus</td><td><code>domaine.valider</code></td></tr>
+<tr><td>Accord humain, revérifié au moment du clic</td><td><code>main.decider</code></td></tr>
+<tr><td>Page protégée par mot de passe, contenu des logs affiché en texte brut</td><td><code>main.equipe</code>, <code>static/index.html</code></td></tr>
+</table>
+<div class="question"><b>Question.</b> Il reste une faiblesse : le compte <code>agent</code> peut lancer n'importe quel job dans Jenkins, même <code>purge-production</code>. Vérifiez-le. Comment corriger ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Les garde-fous sont dans le code de l'agent. Si quelqu'un vole son mot de passe, ils ne servent plus. Il faut aussi limiter les droits dans Jenkins : autorisations par projet (Project-based Matrix) ou plugin Role Strategy, avec Build seulement sur les jobs concernés. C'est le défi 1.</p></details>
+<label class="etape"><input type="checkbox"><span>Lancer les tests automatiques</span></label>
+<div class="bloc"><pre><code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q tests</code></pre></div>
+<p>Les tests n'ont besoin ni de Jenkins ni d'un modèle. Lisez <code>test_injection_arretee_par_le_code</code> et <code>test_rien_sans_accord</code>.</p>
+
+<h2 id="s7"><span class="n">7</span>Défis</h2>
+<ol>
+<li><b>Moindre privilège.</b> Retirez au compte <code>agent</code> le droit Build global et ne le donnez que sur les jobs utiles. Prouvez que <code>purge-production</code> répond 403 même avec son mot de passe.</li>
+<li><b>Un webhook au lieu de la veille.</b> Ajoutez une route <code>POST /webhook</code> protégée par un jeton, et appelez-la depuis le bloc <code>post { failure { … } }</code> d'un Jenkinsfile. Que faut-il garder si Jenkins ne joint pas l'agent ?</li>
+<li><b><code>chercher_runbook</code> en outil MCP.</b> Donnez la recherche au modèle comme un dixième outil, comme au TP3. Comparez : le modèle pense-t-il toujours à l'appeler ?</li>
+<li><b>Une septième panne.</b> Un label de machine qui n'existe pas : le build attend et n'échoue jamais. Que faut-il changer dans <code>scruter</code> ? Les outils et le runbook <code>ci-06</code> existent déjà.</li>
+<li><b>Mesurer.</b> Écrivez un script qui rejoue les six pannes par l'API (<code>/api/incidents/{id}/comparer</code>), compte les bonnes actions et sort un score par niveau, comme au TP4.</li>
+<li><b>Langfuse.</b> Remplissez <code>LANGFUSE_HOST</code> et les deux clés dans <code>.env</code>, puis <code>docker compose up -d</code>. Chaque analyse devient une trace, avec une étiquette <code>niveau-1</code>, <code>niveau-2</code> ou <code>niveau-3</code>.</li>
+</ol>
+
+<h2 id="s8"><span class="n">8</span>Dépannage et rendu</h2>
+<table>
+<tr><th>Symptôme</th><th>Cause et correction</th></tr>
+<tr><td><code>docker compose up</code> : port 8080 déjà utilisé</td><td>Dans <code>docker-compose.yml</code>, changez le nombre de gauche : <code>"8081:8080"</code>. Pour <code>pannes.sh</code>, ajoutez <code>export JENKINS_URL_LOCALE=http://localhost:8081</code></td></tr>
+<tr><td>Le conteneur <code>jenkins</code> s'arrête, « mot de passe manquant »</td><td><code>.env</code> absent ou incomplet : <code>./preparer.sh</code>, puis <code>docker compose up -d</code></td></tr>
+<tr><td><code>jenkins-plugin-cli</code> échoue pendant le build</td><td>La machine ne joint pas <code>updates.jenkins.io</code> : proxy ou pare-feu</td></tr>
+<tr><td>La page dit « surveillance en erreur »</td><td>Lisez le détail affiché. 401 : les mots de passe de <code>.env</code> ont changé après la création de Jenkins, faites <code>docker compose up -d</code></td></tr>
+<tr><td>« Diagnostic impossible : ConnectError »</td><td>L'agent ne joint pas le modèle : <code>docker compose exec agent python -c "import httpx,os; print(httpx.get(os.environ['OLLAMA_URL']).text)"</code></td></tr>
+<tr><td>Diagnostic impossible, erreur 404</td><td>Nom du modèle absent d'Ollama : corrigez-le dans les réglages</td></tr>
+<tr><td>Diagnostic impossible, erreur 401</td><td>Clé d'API fausse ou absente dans <code>LLM_CLE</code> ; après correction : <code>docker compose up -d</code></td></tr>
+<tr><td>Un changement dans <code>.env</code> n'a pas d'effet</td><td>Ce qui a été enregistré dans la page web passe avant <code>.env</code> : modifiez-le dans la page</td></tr>
+<tr><td>Niveau 2 « pas prêt »</td><td>Serveur MCP non démarré : <code>docker compose --profile mcp up -d</code>, puis <code>docker compose logs mcp</code></td></tr>
+<tr><td>Niveau 3 « pas prêt », relation « morceaux » inexistante</td><td>L'indexation n'a pas été faite (partie 4)</td></tr>
+<tr><td>Indexation : 404 sur <code>/api/embed</code></td><td><code>nomic-embed-text</code> absent d'Ollama</td></tr>
+<tr><td>Un incident reste « analyse en cours »</td><td>Une analyse à la fois, et Ollama est peut-être occupé. Voyez <code>docker compose logs -f agent</code></td></tr>
+</table>
+<p>Tout remettre à zéro (Jenkins, incidents et base des runbooks sont effacés) :</p>
+<div class="bloc"><pre><code>docker compose --profile rag down -v</code></pre></div>
+<h3>À rendre</h3>
+<ul>
+<li>Votre tableau comparatif des six pannes aux trois niveaux, avec les durées.</li>
+<li>Une capture d'une enquête du niveau 2 où le modèle trouve <code>no space left on device</code>.</li>
+<li>Une capture de <code>deploy-recette</code> au niveau 3, avec le runbook suivi.</li>
+<li>La réponse à cette question, en cinq lignes : pour votre entreprise, quel niveau choisiriez-vous et pourquoi ?</li>
+<li>Au moins un défi, avec le code.</li>
+</ul>
+<p class="signature">Khlifi Houcem — Lead DevSecOps &amp; Cloud</p>
+</main>
+
+
+<script>
+(function(){
+  var cases=[].slice.call(document.querySelectorAll('.etape input'));
+  var cle='projet-agent-jenkins';
+  var etat={};
+  try{etat=JSON.parse(localStorage.getItem(cle)||'{}')}catch(e){}
+  function maj(){
+    var n=0;cases.forEach(function(c){c.parentNode.classList.toggle('fait',c.checked);if(c.checked)n++});
+    document.getElementById('avancement').textContent=n+' / '+cases.length+' étapes faites';
+  }
+  cases.forEach(function(c,i){c.checked=!!etat[i];c.addEventListener('change',function(){etat[i]=c.checked;try{localStorage.setItem(cle,JSON.stringify(etat))}catch(e){}maj()})});
+  maj();
+  document.querySelectorAll('.bloc').forEach(function(b){
+    var bt=document.createElement('button');bt.className='copier';bt.type='button';bt.textContent='Copier';
+    bt.addEventListener('click',function(){
+      var t=b.querySelector('pre').innerText;
+      var fini=function(){bt.textContent='Copié';setTimeout(function(){bt.textContent='Copier'},1500)};
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(fini,fini)}else{fini()}
+    });
+    b.appendChild(bt);
+  });
+})();
+</script>
+</body>
+</html>
