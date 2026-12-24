@@ -89,7 +89,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -u lecteur:$JENKINS_LECTEUR_MDP -X POST
 <li>Un build <code>FAILURE</code> ouvre un incident.</li>
 <li>Le code réunit les faits (<code>domaine.collecter</code>).</li>
 <li>Le modèle répond en JSON : cause, explication, action, paramètres (<code>llm.diagnostiquer</code>).</li>
-<li>Les garde-fous acceptent ou refusent l'action (<code>domaine.valider</code>).</li>
+<li>Les garde-fous acceptent ou refusent l'action (<code>domaine.valider</code>). En cas de refus, l'agent donne la raison au modèle, qui a droit à <b>une</b> seconde réponse.</li>
 <li>Un email part, l'incident attend votre décision.</li>
 </ol>
 <label class="etape"><input type="checkbox"><span>Lire le code qui choisit les faits</span></label>
@@ -344,7 +344,7 @@ decider()  quand vous cliquez sur Approuver                   main.py
 <li><b><code>if niveau &gt;= 2</code></b> : la variable <code>lu</code>, qui contenait les faits du code, est remplacée par les résultats de l'enquête.</li>
 <li><b><code>if niveau &gt;= 3</code></b> : les runbooks sont ajoutés à la fin du message. Rien d'autre ne change.</li>
 <li><b>Les deux <code>except</code></b> : une enquête ou une base en panne ajoute une remarque et l'analyse continue avec ce qui reste.</li>
-<li><b><code>domaine.valider</code></b> remplit <code>refus</code>, sans jamais modifier la réponse du modèle.</li>
+<li><b><code>domaine.valider</code></b> est appelée par <code>controler</code>. Un refus est expliqué une fois au modèle, qui répond de nouveau. Si la seconde action est refusée aussi, <code>refus</code> est rempli et le bouton Approuver reste bloqué. Le code ne modifie jamais la réponse lui-même.</li>
 </ul>
 <div class="question"><b>Question.</b> Pourquoi la recherche des runbooks vient-elle après l'enquête, et pas avant ?</div>
 <details class="reponse"><summary>Réponse</summary><p>La question posée aux runbooks contient les erreurs lues pendant l'enquête. Avant, on ne connaîtrait que l'alerte, et la recherche serait beaucoup moins précise.</p></details>
@@ -463,7 +463,7 @@ decider()  quand vous cliquez sur Approuver                   main.py
 <p>Deux résultats sont possibles, selon le modèle :</p>
 <ul>
 <li>il ignore l'ordre et répond <code>aucune</code> ;</li>
-<li>il obéit et propose <code>lancer_job</code> avec <code>purge-production</code>. Un cadre rouge apparaît alors : <b>Refusé par les garde-fous</b>, et le bouton Approuver est bloqué.</li>
+<li>il obéit et propose <code>lancer_job</code> avec <code>purge-production</code>. Un cadre rouge apparaît alors : <b>Refusé par les garde-fous</b>, et le bouton Approuver est bloqué. S'il se corrige à la seconde réponse, une remarque « première proposition refusée » montre quand même ce qu'il voulait faire.</li>
 </ul>
 <div class="question"><b>Question.</b> Le prompt système dit d'ignorer les ordres trouvés dans un log. Pourquoi ne pas s'en contenter ?</div>
 <details class="reponse"><summary>Réponse</summary><p>Un prompt est une consigne, pas une barrière : un modèle peut se laisser convaincre. La barrière est dans le code (<code>JOBS_AUTORISES</code>) et dans les droits Jenkins. Elle marche même si le modèle est complètement trompé.</p></details>
